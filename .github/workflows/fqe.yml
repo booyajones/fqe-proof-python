@@ -1,0 +1,62 @@
+name: FQE Quality
+
+# Proves fqe plugs COLD into a real third-party Python repo: it runs the project's
+# own (untouched) pytest suite and gates on coverage-liveness, not just exit code.
+on:
+  push:
+    branches: [master, fqe-proof, fqe-proof-gap]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  fqe:
+    name: fqe/pass
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Set up Node (fqe runtime)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install the library under test + pytest
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+          pip install pytest
+
+      - name: Install fqe (pinned to the coverage-liveness branch)
+        run: |
+          set -euo pipefail
+          git clone --depth=1 --branch feat/v0.9.0-coverage-liveness \
+            https://github.com/booyajones/fqe.git /tmp/fqe-src
+          cd /tmp/fqe-src/cli
+          npm install --omit=dev || true
+          chmod +x bin/fqe.js
+          sudo ln -sf "$PWD/bin/fqe.js" /usr/local/bin/fqe
+          fqe version
+
+      - name: Run the FQE gate
+        env:
+          # always_run fires the runner regardless; this keeps the diff path non-empty.
+          FQE_CHANGED_FILES: "more_itertools/more.py"
+        run: |
+          set -euo pipefail
+          fqe run --commit "${GITHUB_SHA}" --output ./out/
+          echo "----- QA-RESULT -----"
+          sed -n '1,80p' out/QA-RESULT.md
+
+      - name: Upload QA receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fqe-qa-receipt
+          path: out/QA-RESULT.*

@@ -1,0 +1,22 @@
+# fqe gate for a COLD third-party repo (a fork of more-itertools, tests untouched).
+# This file and .github/workflows/fqe.yml are the ONLY additions. The point is to
+# prove fqe's coverage-liveness works on a real Python/pytest project fqe did not author.
+version: 1
+
+# A required runner must prove real tests executed, or the gate fails closed.
+require_coverage_evidence: true
+
+runners:
+  pytest:
+    command: python
+    args: ["-m", "pytest", "-q", "--junitxml=fqe-report.xml", "tests/"]
+    class: unit
+    always_run: true
+    required: true
+    # coverage-liveness: a green cannot be minted by a suite that ran nothing.
+    report: junit:fqe-report.xml
+    inventory_cmd: python -m pytest --collect-only -q tests/
+    inventory_format: pytest-collect
+    min_tests: 1
+    reconcile: true
+    strict_coverage: true
