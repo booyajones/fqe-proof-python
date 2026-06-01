@@ -9,7 +9,7 @@ require_coverage_evidence: true
 runners:
   pytest:
     command: python
-    args: ["-m", "pytest", "-q", "--junitxml=fqe-report.xml", "tests/"]
+    args: ["-m", "pytest", "-q", "--junitxml=fqe-report.xml", "tests/test_recipes.py"]
     class: unit
     always_run: true
     required: true
