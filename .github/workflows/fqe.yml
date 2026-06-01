@@ -36,7 +36,7 @@ jobs:
       - name: Install fqe (pinned to the coverage-liveness branch)
         run: |
           set -euo pipefail
-          git clone --depth=1 --branch feat/v0.9.0-coverage-liveness \
+          git clone --depth=1 --branch fqe-v0.9.0 \
             https://github.com/booyajones/fqe.git /tmp/fqe-src
           cd /tmp/fqe-src/cli
           npm install --omit=dev || true
